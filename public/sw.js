@@ -1,4 +1,4 @@
-const CACHE_NAME = 'safe-team-shell-v2';
+const CACHE_NAME = 'safe-team-shell-v3';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -20,6 +20,7 @@ function shouldBypassCache(url) {
   const p = url.pathname;
   return (
     p.startsWith('/api/') ||
+    p.startsWith('/__/') ||
     p.startsWith('/@') ||
     p.startsWith('/src/') ||
     p.startsWith('/node_modules/')

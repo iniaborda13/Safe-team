@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   RecaptchaVerifier,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
   sendEmailVerification,
   type ConfirmationResult,
@@ -53,6 +55,32 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    getRedirectResult(auth)
+      .then(async (cred) => {
+        if (!active || !cred?.user) return;
+        try {
+          await ensureUserProfile({
+            uid: cred.user.uid,
+            displayName: cred.user.displayName || 'Entrenador/a',
+            email: cred.user.email || undefined,
+            photoUrl: cred.user.photoURL || undefined,
+            authProvider: 'google',
+          });
+        } catch {
+          // App.tsx onAuthStateChanged also handles profile setup
+        }
+        onAuthenticated();
+      })
+      .catch((err) => {
+        if (active) setError(getFriendlyFirebaseError(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [onAuthenticated]);
+
   const resetMessages = () => {
     setError(null);
     setInfo(null);
@@ -63,16 +91,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     setLoading(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
-      await ensureUserProfile({
-        uid: cred.user.uid,
-        displayName: cred.user.displayName || 'Entrenador/a',
-        email: cred.user.email || undefined,
-        photoUrl: cred.user.photoURL || undefined,
-        authProvider: 'google',
-      });
+      try {
+        await ensureUserProfile({
+          uid: cred.user.uid,
+          displayName: cred.user.displayName || 'Entrenador/a',
+          email: cred.user.email || undefined,
+          photoUrl: cred.user.photoURL || undefined,
+          authProvider: 'google',
+        });
+      } catch {
+        // App.tsx onAuthStateChanged retries profile initialization cleanly
+      }
       onAuthenticated();
     } catch (err) {
-      setError(getFriendlyFirebaseError(err));
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setError(getFriendlyFirebaseError(redirectErr));
+        }
+      } else {
+        setError(getFriendlyFirebaseError(err));
+      }
     } finally {
       setLoading(false);
     }

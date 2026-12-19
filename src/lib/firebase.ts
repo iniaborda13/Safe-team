@@ -63,45 +63,80 @@ export function handleFirestoreError(
 }
 
 export function getFriendlyFirebaseError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
   const raw = error instanceof Error ? error.message : String(error);
-  if (raw.includes('Quota exceeded')) {
+  const combined = `${code} ${raw}`;
+
+  if (code || raw) {
+    console.error('Firebase error:', code || '(sin código)', raw);
+  }
+
+  if (combined.includes('Quota exceeded')) {
     return 'Se alcanzó la cuota diaria gratuita de la base de datos. Se restablece automáticamente mañana.';
   }
-  if (raw.includes('auth/popup-closed-by-user')) {
+  if (combined.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'este dominio';
+    return `El dominio "${host}" todavía no está autorizado en Firebase para iniciar sesión con Google. Agregalo en Firebase Console → Authentication → Settings → Authorized domains (o ingresá con Email).`;
+  }
+  if (combined.includes('auth/popup-closed-by-user')) {
     return 'Se cerró la ventana de inicio de sesión antes de completar el acceso.';
   }
-  if (raw.includes('auth/popup-blocked')) {
-    return 'El navegador bloqueó la ventana emergente. Permití ventanas emergentes para continuar.';
+  if (combined.includes('auth/cancelled-popup-request')) {
+    return 'Se canceló el intento anterior. Tocá "Continuar con Google" una sola vez.';
   }
-  if (raw.includes('auth/operation-not-allowed')) {
+  if (combined.includes('auth/popup-blocked')) {
+    return 'El navegador bloqueó la ventana emergente. Permití ventanas emergentes o probá nuevamente.';
+  }
+  if (combined.includes('auth/operation-not-supported-in-this-environment')) {
+    return 'Este navegador no admite ventanas emergentes de Google. Abrí la app en Chrome o Safari, o ingresá con Email.';
+  }
+  if (combined.includes('auth/web-storage-unsupported')) {
+    return 'Tu navegador tiene bloqueadas las cookies o el almacenamiento necesarios para iniciar sesión. Habilitalos y volvé a intentar.';
+  }
+  if (combined.includes('auth/account-exists-with-different-credential')) {
+    return 'Ya existe una cuenta con ese correo usando otro método (por ejemplo Email y contraseña).';
+  }
+  if (combined.includes('auth/network-request-failed')) {
+    return 'Error de conexión al intentar acceder. Revisá tu señal o desactivá temporalmente VPN / bloqueadores.';
+  }
+  if (combined.includes('auth/internal-error')) {
+    return 'Ocurrió un problema interno con el inicio de sesión de Google. Probá recargar la página o entrar con Email.';
+  }
+  if (combined.includes('auth/operation-not-allowed')) {
     return 'Este método de acceso todavía no está activado en la consola de Firebase. Ingresá con Google o activalo en Firebase Console → Authentication.';
   }
-  if (raw.includes('auth/invalid-credential') || raw.includes('auth/wrong-password')) {
+  if (combined.includes('auth/invalid-credential') || combined.includes('auth/wrong-password')) {
     return 'El correo/usuario o la contraseña son incorrectos.';
   }
-  if (raw.includes('auth/user-not-found')) {
+  if (combined.includes('auth/user-not-found')) {
     return 'No encontramos una cuenta con esos datos.';
   }
-  if (raw.includes('auth/email-already-in-use')) {
+  if (combined.includes('auth/email-already-in-use')) {
     return 'Ya existe una cuenta registrada con ese correo o usuario.';
   }
-  if (raw.includes('auth/weak-password')) {
+  if (combined.includes('auth/weak-password')) {
     return 'La contraseña debe tener al menos 6 caracteres.';
   }
-  if (raw.includes('auth/invalid-email')) {
+  if (combined.includes('auth/invalid-email')) {
     return 'El formato del correo electrónico no es válido.';
   }
-  if (raw.includes('auth/invalid-phone-number')) {
+  if (combined.includes('auth/invalid-phone-number')) {
     return 'Ingresá el número con código de país (ej. +5491122334455).';
   }
-  if (raw.includes('auth/too-many-requests')) {
+  if (combined.includes('auth/too-many-requests')) {
     return 'Demasiados intentos seguidos. Esperá unos minutos antes de reintentar.';
   }
-  if (raw.includes('permission-denied') || raw.includes('Missing or insufficient permissions')) {
+  if (combined.includes('permission-denied') || combined.includes('Missing or insufficient permissions')) {
     return 'No tenés permiso para acceder o modificar este registro. Verificá tu correo o el código del club.';
   }
-  if (raw.includes('the client is offline')) {
+  if (combined.includes('the client is offline')) {
     return 'Sin conexión con la base de datos. Revisá tu conexión a internet.';
+  }
+  if (code) {
+    return `No se pudo completar el acceso (${code}). Intentá nuevamente o probá con Email.`;
   }
   return 'Ocurrió un error al procesar la solicitud. Intentá nuevamente.';
 }
