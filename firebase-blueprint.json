@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado del entrenador o usuario registrado.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "username": { "type": "string", "maxLength": 50 },
+        "authProvider": { "type": "string", "enum": ["google", "email", "phone", "username"] },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "authProvider", "createdAt", "updatedAt"]
+    },
+    "UserClubMembership": {
+      "title": "UserClubMembership",
+      "description": "Índice privado de clubes a los que pertenece el usuario.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "coach"] },
+        "logoPreset": { "type": "string", "enum": ["crest-blue", "crest-silver", "custom"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clubId", "clubName", "role", "logoPreset", "joinedAt"]
+    },
+    "ClubCode": {
+      "title": "ClubCode",
+      "description": "Mapeo de código secreto de acceso al ID del club.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "clubId", "clubName", "ownerId", "createdAt"]
+    },
+    "Club": {
+      "title": "Club",
+      "description": "Club o equipo principal administrado por entrenadores con código compartido.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "clubCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "city": { "type": "string", "maxLength": 80 },
+        "logoPreset": { "type": "string", "enum": ["crest-blue", "crest-silver", "custom"] },
+        "logoData": { "type": "string", "maxLength": 80000 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "clubCode", "logoPreset", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ClubMember": {
+      "title": "ClubMember",
+      "description": "Entrenador autorizado dentro de un club.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "coach"] },
+        "joinCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clubId", "displayName", "role", "joinCode", "joinedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Categoría o división dentro de un club con fecha de recordatorio anual personalizable.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["Femenino", "Masculino", "Mixto"] },
+        "ageRange": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 250 },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderMonth": { "type": "number" },
+        "reminderDay": { "type": "number" },
+        "reminderMessage": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "name", "gender", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Perfil y ficha médica de emergencia de una jugadora o jugador.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "birthDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dniNumber": { "type": "string", "maxLength": 30 },
+        "jerseyNumber": { "type": "string", "maxLength": 10 },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "wingspanCm": { "type": "number" },
+        "avatarData": { "type": "string", "maxLength": 80000 },
+        "bloodType": { "type": "string", "enum": ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-", "No especificado"] },
+        "specialDiet": { "type": "string", "maxLength": 400 },
+        "allergies": { "type": "string", "maxLength": 600 },
+        "previousInjuries": { "type": "string", "maxLength": 600 },
+        "medications": { "type": "string", "maxLength": 600 },
+        "chronicConditions": { "type": "string", "maxLength": 500 },
+        "emergencyProtocol": { "type": "string", "maxLength": 800 },
+        "allowedMedications": { "type": "string", "maxLength": 400 },
+        "healthInsurance": { "type": "string", "maxLength": 200 },
+        "preferredHospital": { "type": "string", "maxLength": 200 },
+        "pediatricianInfo": { "type": "string", "maxLength": 200 },
+        "medicalClearanceExpiry": { "type": "string", "maxLength": 10 },
+        "medicalAlertLevel": { "type": "string", "enum": ["ninguna", "atencion", "critica"] },
+        "medicalAlertSummary": { "type": "string", "maxLength": 240 },
+        "emergencyContacts": { "type": "array", "description": "Hasta 6 contactos de emergencia." },
+        "notes": { "type": "string", "maxLength": 800 },
+        "lastConfirmedYear": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "categoryId", "firstName", "lastName", "bloodType", "medicalAlertLevel", "emergencyContacts", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PlayerDocument": {
+      "title": "PlayerDocument",
+      "description": "Documento adjunto de la jugadora (DNI, ficha médica en imagen o PDF).",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "docType": { "type": "string", "enum": ["dni_front", "dni_back", "medical_sheet", "other"] },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "fileSize": { "type": "number" },
+        "fileData": { "type": "string", "minLength": 10, "maxLength": 850000 },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "playerId", "title", "docType", "mimeType", "fileName", "fileSize", "fileData", "uploadedBy", "createdAt"]
+    },
+    "InviteLink": {
+      "title": "InviteLink",
+      "description": "Enlace público temporal o QR para autocarga familiar o actualización anual de un jugador.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clubName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["new", "update"] },
+        "targetPlayerId": { "type": "string", "maxLength": 128 },
+        "targetPlayerLabel": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 10 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "clubId", "clubName", "categoryId", "categoryName", "mode", "active", "createdBy", "createdAt"]
+    },
+    "PendingSubmission": {
+      "title": "PendingSubmission",
+      "description": "Envío familiar pendiente de revisión y aprobación por un entrenador.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviteToken": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["new", "update"] },
+        "targetPlayerId": { "type": "string", "maxLength": 128 },
+        "submittedByLabel": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "lastName": { "type": "string", "maxLength": 80 },
+        "birthDate": { "type": "string", "maxLength": 10 },
+        "dniNumber": { "type": "string", "maxLength": 30 },
+        "jerseyNumber": { "type": "string", "maxLength": 10 },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "wingspanCm": { "type": "number" },
+        "avatarData": { "type": "string", "maxLength": 80000 },
+        "bloodType": { "type": "string", "enum": ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-", "No especificado"] },
+        "specialDiet": { "type": "string", "maxLength": 400 },
+        "allergies": { "type": "string", "maxLength": 600 },
+        "previousInjuries": { "type": "string", "maxLength": 600 },
+        "medications": { "type": "string", "maxLength": 600 },
+        "chronicConditions": { "type": "string", "maxLength": 500 },
+        "emergencyProtocol": { "type": "string", "maxLength": 800 },
+        "allowedMedications": { "type": "string", "maxLength": 400 },
+        "healthInsurance": { "type": "string", "maxLength": 200 },
+        "preferredHospital": { "type": "string", "maxLength": 200 },
+        "pediatricianInfo": { "type": "string", "maxLength": 200 },
+        "medicalClearanceExpiry": { "type": "string", "maxLength": 10 },
+        "emergencyContacts": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 800 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "categoryId", "inviteToken", "mode", "status", "firstName", "lastName", "bloodType", "emergencyContacts", "createdAt"]
+    },
+    "SubmissionDocument": {
+      "title": "SubmissionDocument",
+      "description": "Documento adjunto enviado por la familia dentro de una solicitud pendiente.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviteToken": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "docType": { "type": "string", "enum": ["dni_front", "dni_back", "medical_sheet", "other"] },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "fileSize": { "type": "number" },
+        "fileData": { "type": "string", "minLength": 10, "maxLength": 850000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "submissionId", "inviteToken", "title", "docType", "mimeType", "fileName", "fileSize", "fileData", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Perfil privado del entrenador autenticado."
+    },
+    "/users/{userId}/clubMemberships/{clubId}": {
+      "schema": "UserClubMembership",
+      "description": "Listado de clubes a los que el entrenador pertenece."
+    },
+    "/clubCodes/{codeId}": {
+      "schema": "ClubCode",
+      "description": "Índice directo de código de club a clubId (solo get, nunca list)."
+    },
+    "/inviteLinks/{token}": {
+      "schema": "InviteLink",
+      "description": "Búsqueda pública directa por token exacto de invitación familiar o actualización anual."
+    },
+    "/clubs/{clubId}": {
+      "schema": "Club",
+      "description": "Datos del club o equipo."
+    },
+    "/clubs/{clubId}/members/{userId}": {
+      "schema": "ClubMember",
+      "description": "Entrenadores habilitados del club."
+    },
+    "/clubs/{clubId}/inviteLinks/{token}": {
+      "schema": "InviteLink",
+      "description": "Listado de enlaces/QR activos administrados por los entrenadores del club."
+    },
+    "/clubs/{clubId}/pendingSubmissions/{submissionId}": {
+      "schema": "PendingSubmission",
+      "description": "Envíos familiares pendientes de aprobación por los entrenadores."
+    },
+    "/clubs/{clubId}/pendingSubmissions/{submissionId}/documents/{docId}": {
+      "schema": "SubmissionDocument",
+      "description": "Documentos adjuntos enviados por las familias antes de aprobar."
+    },
+    "/clubs/{clubId}/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Categorías deportivas del club con recordatorios anuales personalizables."
+    },
+    "/clubs/{clubId}/players/{playerId}": {
+      "schema": "Player",
+      "description": "Jugadoras y sus fichas médicas + medidas físicas opcionales."
+    },
+    "/clubs/{clubId}/players/{playerId}/documents/{docId}": {
+      "schema": "PlayerDocument",
+      "description": "Adjuntos (DNI, ficha médica escaneada, PDF) de cada jugadora."
+    }
+  }
+}

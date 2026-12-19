@@ -1,0 +1,6 @@
+{
+  "name": "CanchaMed — Fichas Médicas de Básquet",
+  "description": "Aplicación móvil para entrenadores de básquet con fichas médicas de emergencia, documentos escaneados, alertas sanitarias, buscador difuso y acceso compartido por código de club.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
