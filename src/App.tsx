@@ -110,6 +110,22 @@ import {
 
 type NavTab = 'teams' | 'alerts' | 'account';
 
+const USERNAME_EMAIL_DOMAIN = '@usuarios.canchamed.app';
+
+function isAllowedAuthAccount(u: User | null): boolean {
+  if (!u) return false;
+  if (u.emailVerified || u.phoneNumber) return true;
+  return Boolean(u.email && u.email.toLowerCase().endsWith(USERNAME_EMAIL_DOMAIN));
+}
+
+function formatUserAccountLabel(u: User, username?: string): string {
+  if (u.email && u.email.toLowerCase().endsWith(USERNAME_EMAIL_DOMAIN)) {
+    const clean = username || u.email.slice(0, -USERNAME_EMAIL_DOMAIN.length);
+    return `Usuario: @${clean}`;
+  }
+  return u.email || u.phoneNumber || 'Cuenta activa';
+}
+
 interface ClubBundle {
   categories: Category[];
   players: Player[];
@@ -188,7 +204,7 @@ function MainApp() {
   const [savingName, setSavingName] = useState(false);
   const [checkingVerify, setCheckingVerify] = useState(false);
 
-  const isVerifiedUser = Boolean(user?.emailVerified || user?.phoneNumber);
+  const isVerifiedUser = isAllowedAuthAccount(user);
 
   const showToast = (msg: string, kind: 'error' | 'success' = 'success') => {
     if (kind === 'error') {
@@ -270,7 +286,7 @@ function MainApp() {
         void refreshTravelSummary(nextUser.uid);
 
         const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine;
-        const verified = Boolean(nextUser.emailVerified || nextUser.phoneNumber);
+        const verified = isAllowedAuthAccount(nextUser);
 
         if (isOnlineNow) {
           try {
@@ -1476,7 +1492,7 @@ function MainApp() {
                     {profile?.displayName || 'Entrenador/a'}
                   </div>
                   <div className="text-xs text-[#8BA3C4] truncate">
-                    {user.email || user.phoneNumber || 'Cuenta activa'}
+                    {formatUserAccountLabel(user, profile?.username)}
                   </div>
                 </div>
               </div>

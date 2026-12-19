@@ -59,7 +59,10 @@ async function verifyFirebaseIdToken(authHeader?: string): Promise<{ uid: string
     };
     const user = data.users?.[0];
     if (!user?.localId) return null;
-    if (!user.emailVerified && !user.phoneNumber) return null;
+    const isUsernameAccount = Boolean(
+      user.email && user.email.toLowerCase().endsWith('@usuarios.canchamed.app')
+    );
+    if (!user.emailVerified && !user.phoneNumber && !isUsernameAccount) return null;
     return { uid: user.localId, email: user.email };
   } catch {
     return null;
