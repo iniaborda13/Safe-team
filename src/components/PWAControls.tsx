@@ -108,7 +108,7 @@ export const IOSInstallPromptBanner: React.FC<{ hasAdBanner?: boolean }> = ({
       aria-label="Instalar aplicación en iPhone"
       className={`fixed left-3 right-3 md:left-auto md:right-4 md:max-w-sm z-40 rounded-2xl border border-[#2A4268] bg-[#0D1628]/95 backdrop-blur-md p-3.5 shadow-2xl flex items-start gap-3 ${
         hasAdBanner
-          ? 'bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]'
+          ? 'bottom-[calc(9.75rem+env(safe-area-inset-bottom))] md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4'
       }`}
     >
@@ -139,7 +139,7 @@ export const OfflineBanner: React.FC<{ hasAdBanner?: boolean }> = ({ hasAdBanner
       role="status"
       className={`fixed left-4 right-4 md:left-auto md:max-w-sm z-50 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1F1A10]/95 backdrop-blur-md px-4 py-3 text-sm text-amber-200 shadow-xl ${
         hasAdBanner
-          ? 'bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-[calc(4rem+env(safe-area-inset-bottom))]'
+          ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))] md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4'
       }`}
     >

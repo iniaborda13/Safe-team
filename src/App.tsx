@@ -773,7 +773,7 @@ function MainApp() {
       <main
         className={`mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 pt-4 sm:pt-6 ${
           showAdBanner
-            ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+            ? 'pb-[calc(10.5rem+env(safe-area-inset-bottom))] md:pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
             : 'pb-24 md:pb-12'
         }`}
       >
