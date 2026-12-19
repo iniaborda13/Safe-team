@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Crown } from 'lucide-react';
 
 interface AdBannerSlotProps {
@@ -6,44 +6,55 @@ interface AdBannerSlotProps {
 }
 
 const ADSTERRA_KEY = 'b1415ce18a075736a9a6273640e069bf';
+const ADSTERRA_SCRIPT_SRC = `https://bauval.org/22/${ADSTERRA_KEY}`;
 
-const ADSTERRA_SRCDOC = `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        width: 320px;
-        height: 50px;
-        overflow: hidden;
-        background: transparent;
-      }
-    </style>
-  </head>
-  <body>
-    <script>
-      atOptions = {
-        'key' : '${ADSTERRA_KEY}',
-        'format' : 'iframe',
-        'height' : 50,
-        'width' : 320,
-        'params' : {}
-      };
-    </script>
-    <script data-cfasync="false" src="https://bauval.org/22/${ADSTERRA_KEY}"></script>
-  </body>
-</html>`;
+declare global {
+  interface Window {
+    atOptions?: {
+      key: string;
+      format: string;
+      height: number;
+      width: number;
+      params: Record<string, unknown>;
+    };
+  }
+}
 
 /**
  * Contenedor fijo inferior para banner de anuncios de Adsterra (320×50).
- * Se aísla en un iframe sandboxed (sin allow-same-origin) para que el script
- * externo no pueda acceder a las fichas médicas, IndexedDB ni sesión de Firebase,
+ * Inyecta dinámicamente los scripts con useEffect + document.createElement('script')
  * y respeta env(safe-area-inset-bottom) para el margen inferior de iPhone.
  */
 export const AdBannerSlot: React.FC<AdBannerSlotProps> = ({ onOpenPremium }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    // Limpia cualquier inyección previa (evita duplicados en recargas o StrictMode)
+    container.replaceChildren();
+
+    // 1. Configura atOptions global antes de cargar el script externo
+    const configScript = document.createElement('script');
+    configScript.type = 'text/javascript';
+    configScript.text = `window.atOptions = { 'key': '${ADSTERRA_KEY}', 'format': 'iframe', 'height': 50, 'width': 320, 'params': {} };`;
+
+    // 2. Carga el script de Adsterra dentro del contenedor
+    const adScript = document.createElement('script');
+    adScript.type = 'text/javascript';
+    adScript.async = true;
+    adScript.setAttribute('data-cfasync', 'false');
+    adScript.src = ADSTERRA_SCRIPT_SRC;
+
+    container.appendChild(configScript);
+    container.appendChild(adScript);
+
+    return () => {
+      container.replaceChildren();
+    };
+  }, []);
+
   return (
     <aside
       aria-label="Espacio publicitario"
@@ -63,22 +74,12 @@ export const AdBannerSlot: React.FC<AdBannerSlotProps> = ({ onOpenPremium }) => 
           </button>
         </div>
 
-        {/* Exact 320×50 isolated Adsterra iframe */}
+        {/* Exact 320×50 Adsterra dynamic script container */}
         <div
           id="ad-banner-slot"
+          ref={containerRef}
           className="w-[320px] h-[50px] shrink-0 overflow-hidden rounded-md bg-[#0B1322] flex items-center justify-center"
-        >
-          <iframe
-            title="Publicidad"
-            srcDoc={ADSTERRA_SRCDOC}
-            width={320}
-            height={50}
-            scrolling="no"
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="w-[320px] h-[50px] border-0 overflow-hidden block"
-          />
-        </div>
+        />
 
         {/* Desktop Premium CTA */}
         <button
