@@ -1,22 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   getRedirectResult,
-  RecaptchaVerifier,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
   signInWithPopup,
   signInWithRedirect,
   updateProfile,
   sendEmailVerification,
-  type ConfirmationResult,
 } from 'firebase/auth';
-import { AlertCircle, ArrowRight, Loader2, Mail, Phone, ShieldCheck, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, Mail, ShieldCheck, User } from 'lucide-react';
 import { auth, getFriendlyFirebaseError, googleProvider } from '@/src/lib/firebase';
 import { ensureUserProfile } from '@/src/services/firestoreService';
 import { APP_BACKDROP_ASSET, APP_ICON_ASSET, type AuthProviderKind } from '@/src/types/models';
 
-type AuthTab = 'google' | 'email' | 'username' | 'phone';
+type AuthTab = 'google' | 'email' | 'username';
 
 interface AuthScreenProps {
   onAuthenticated: () => void;
@@ -34,26 +31,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [smsCode, setSmsCode] = useState('');
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (recaptchaRef.current) {
-        try {
-          recaptchaRef.current.clear();
-        } catch {
-          // ignore
-        }
-        recaptchaRef.current = null;
-      }
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -190,65 +170,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
     }
   };
 
-  const handleSendPhoneCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    resetMessages();
-    const cleaned = phone.trim().replace(/\s+/g, '');
-    if (!cleaned.startsWith('+') || cleaned.length < 9) {
-      setError('Incluí el código de país, por ejemplo +5491122334455.');
-      return;
-    }
-    setLoading(true);
-    try {
-      if (!recaptchaRef.current) {
-        recaptchaRef.current = new RecaptchaVerifier(auth, 'phone-recaptcha-container', {
-          size: 'invisible',
-        });
-      }
-      const res = await signInWithPhoneNumber(auth, cleaned, recaptchaRef.current);
-      setConfirmation(res);
-      setInfo('Te enviamos un SMS con el código de verificación.');
-    } catch (err) {
-      setError(getFriendlyFirebaseError(err));
-      if (recaptchaRef.current) {
-        try {
-          recaptchaRef.current.clear();
-        } catch {
-          // ignore
-        }
-        recaptchaRef.current = null;
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyPhoneCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!confirmation) return;
-    resetMessages();
-    setLoading(true);
-    try {
-      const cred = await confirmation.confirm(smsCode.trim());
-      await ensureUserProfile({
-        uid: cred.user.uid,
-        displayName: displayName.trim() || 'Entrenador/a',
-        phone: cred.user.phoneNumber || phone.trim(),
-        authProvider: 'phone',
-      });
-      onAuthenticated();
-    } catch (err) {
-      setError(getFriendlyFirebaseError(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const tabs: { id: AuthTab; label: string; icon: React.ReactNode }[] = [
     { id: 'google', label: 'Google', icon: <ShieldCheck className="w-4 h-4" /> },
     { id: 'email', label: 'Email', icon: <Mail className="w-4 h-4" /> },
     { id: 'username', label: 'Usuario', icon: <User className="w-4 h-4" /> },
-    { id: 'phone', label: 'Teléfono', icon: <Phone className="w-4 h-4" /> },
   ];
 
   return (
@@ -313,7 +238,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
 
             {/* Provider Segmented Selector */}
             <div
-              className="mt-5 grid grid-cols-4 gap-1 rounded-xl bg-[#070D18] p-1 border border-[#182740]"
+              className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-[#070D18] p-1 border border-[#182740]"
               role="tablist"
               aria-label="Métodos de inicio de sesión"
             >
@@ -490,84 +415,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
               </form>
             )}
 
-            {/* Phone Auth Form */}
-            {tab === 'phone' && (
-              <div className="mt-5">
-                {!confirmation ? (
-                  <form onSubmit={handleSendPhoneCode} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-medium text-[#B6C8DF] mb-1.5">
-                        Tu nombre
-                      </label>
-                      <input
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="Ej. Profe Lucas"
-                        className="w-full min-h-[46px] rounded-xl border border-[#223554] bg-[#070D18] px-3.5 text-sm text-[#F1F6FC] placeholder:text-[#5C7394] focus:border-[#7DD3FC] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-[#B6C8DF] mb-1.5">
-                        Número de teléfono (con código de país)
-                      </label>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+5491122334455"
-                        required
-                        className="w-full min-h-[46px] rounded-xl border border-[#223554] bg-[#070D18] px-3.5 text-sm font-mono tabular-nums text-[#F1F6FC] placeholder:text-[#5C7394] focus:border-[#7DD3FC] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DCEBFF] px-5 text-sm font-semibold text-[#07111F] transition hover:bg-white active:scale-[0.98] disabled:opacity-60"
-                    >
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
-                      Enviar código SMS
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleVerifyPhoneCode} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-medium text-[#B6C8DF] mb-1.5">
-                        Código recibido por SMS
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={smsCode}
-                        onChange={(e) => setSmsCode(e.target.value)}
-                        placeholder="123456"
-                        required
-                        className="w-full min-h-[46px] rounded-xl border border-[#223554] bg-[#070D18] px-3.5 text-sm font-mono tabular-nums tracking-widest text-[#F1F6FC] placeholder:text-[#5C7394] focus:border-[#7DD3FC] focus:outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#DCEBFF] px-5 text-sm font-semibold text-[#07111F] transition hover:bg-white active:scale-[0.98] disabled:opacity-60"
-                    >
-                      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-                      Verificar e ingresar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmation(null);
-                        setSmsCode('');
-                      }}
-                      className="w-full min-h-[40px] text-xs text-[#9FB4D0] hover:text-white"
-                    >
-                      Usar otro número
-                    </button>
-                  </form>
-                )}
-                <div id="phone-recaptcha-container" />
-              </div>
-            )}
           </div>
         </div>
       </div>
