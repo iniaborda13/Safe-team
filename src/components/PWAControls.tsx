@@ -75,14 +75,73 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
   return null;
 };
 
-export const OfflineBanner: React.FC = () => {
+const IOS_BANNER_DISMISS_KEY = 'safe_team_ios_install_dismissed_v1';
+
+export const IOSInstallPromptBanner: React.FC<{ hasAdBanner?: boolean }> = ({
+  hasAdBanner = false,
+}) => {
+  const { isInstalled, isIOSSafari } = usePWAInstall();
+  const [dismissed, setDismissed] = useState(true);
+
+  React.useEffect(() => {
+    try {
+      setDismissed(window.localStorage.getItem(IOS_BANNER_DISMISS_KEY) === '1');
+    } catch {
+      setDismissed(false);
+    }
+  }, []);
+
+  if (!isIOSSafari || isInstalled || dismissed) return null;
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(IOS_BANNER_DISMISS_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label="Instalar aplicación en iPhone"
+      className={`fixed left-3 right-3 md:left-auto md:right-4 md:max-w-sm z-40 rounded-2xl border border-[#2A4268] bg-[#0D1628]/95 backdrop-blur-md p-3.5 shadow-2xl flex items-start gap-3 ${
+        hasAdBanner
+          ? 'bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4'
+      }`}
+    >
+      <div className="h-9 w-9 rounded-xl bg-sky-400/15 text-[#7DD3FC] flex items-center justify-center shrink-0 mt-0.5">
+        <Share className="w-4 h-4" />
+      </div>
+      <p className="flex-1 text-xs leading-relaxed text-[#DCEBFF]">
+        Para instalar esta app en tu iPhone, tocá el ícono <strong className="text-white">Compartir</strong> abajo y elegí <strong className="text-white">Agregar a inicio</strong>
+      </p>
+      <button
+        type="button"
+        onClick={handleDismiss}
+        aria-label="Cerrar aviso de instalación"
+        className="min-h-[36px] min-w-[36px] -mt-1 -mr-1 flex items-center justify-center rounded-xl text-[#8BA3C4] hover:bg-[#182740] hover:text-white shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+};
+
+export const OfflineBanner: React.FC<{ hasAdBanner?: boolean }> = ({ hasAdBanner = false }) => {
   const isOnline = useOnlineStatus();
   if (isOnline) return null;
 
   return (
     <div
       role="status"
-      className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:max-w-sm z-50 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1F1A10]/95 backdrop-blur-md px-4 py-3 text-sm text-amber-200 shadow-xl"
+      className={`fixed left-4 right-4 md:left-auto md:max-w-sm z-50 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1F1A10]/95 backdrop-blur-md px-4 py-3 text-sm text-amber-200 shadow-xl ${
+        hasAdBanner
+          ? 'bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-[calc(4rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4'
+      }`}
     >
       <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
       <span>Sin conexión — Estás viendo los datos guardados en el dispositivo.</span>

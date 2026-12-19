@@ -13,6 +13,7 @@ import {
   Bell,
   BellRing,
   ChevronRight,
+  Crown,
   HardDrive,
   Inbox,
   KeyRound,
@@ -30,6 +31,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
+import { AdBannerSlot } from '@/src/components/AdBanner';
 import { AlertsView, type DueCategoryReminder } from '@/src/components/AlertsView';
 import { AuthScreen } from '@/src/components/AuthScreen';
 import { CategoryModal } from '@/src/components/CategoryModal';
@@ -45,9 +47,16 @@ import { InviteQRModal } from '@/src/components/InviteQRModal';
 import { PendingSubmissionsModal } from '@/src/components/PendingSubmissionsModal';
 import { PlayerFormModal } from '@/src/components/PlayerFormModal';
 import { PlayerProfileView } from '@/src/components/PlayerProfileView';
-import { OfflineBanner, PWAInstallButton } from '@/src/components/PWAControls';
+import { PremiumModal } from '@/src/components/PremiumModal';
+import {
+  IOSInstallPromptBanner,
+  OfflineBanner,
+  PWAInstallButton,
+} from '@/src/components/PWAControls';
 import { RemindersModal } from '@/src/components/RemindersModal';
 import { TravelPackModal } from '@/src/components/TravelPackModal';
+import { useOnlineStatus } from '@/src/hooks/usePWAInstall';
+import { usePremium } from '@/src/hooks/usePremium';
 import { auth, getFriendlyFirebaseError } from '@/src/lib/firebase';
 import {
   clearAllTravelPacks,
@@ -168,6 +177,11 @@ function MainApp() {
   });
   const [isOfflineFallback, setIsOfflineFallback] = useState(false);
   const [clearingTravel, setClearingTravel] = useState(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+
+  const isOnline = useOnlineStatus();
+  const { isPremium, premium, activatePremium, deactivatePremium } = usePremium();
+  const showAdBanner = !isPremium && isOnline && !isOfflineFallback;
 
   // Account edit
   const [editingName, setEditingName] = useState('');
@@ -595,6 +609,7 @@ function MainApp() {
     return (
       <>
         <AuthScreen onAuthenticated={() => {}} />
+        <IOSInstallPromptBanner />
         <OfflineBanner />
       </>
     );
@@ -755,7 +770,13 @@ function MainApp() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 pt-4 sm:pt-6 pb-24 md:pb-12">
+      <main
+        className={`mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 pt-4 sm:pt-6 ${
+          showAdBanner
+            ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+            : 'pb-24 md:pb-12'
+        }`}
+      >
         {/* Global Feedback Banners */}
         {bannerError && (
           <div
@@ -1511,6 +1532,22 @@ function MainApp() {
                 Unirme a otro club con código
               </button>
               <PWAInstallButton />
+              <button
+                type="button"
+                onClick={() => setShowPremiumModal(true)}
+                className={`w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl border text-sm font-medium transition ${
+                  isPremium
+                    ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/15'
+                    : 'border-amber-400/35 bg-amber-400/12 text-amber-100 hover:bg-amber-400/20'
+                }`}
+              >
+                <Crown
+                  className={`w-4 h-4 ${isPremium ? 'text-emerald-300' : 'text-amber-300'}`}
+                />
+                <span>
+                  {isPremium ? 'Premium activo (Sin anuncios)' : 'Pasar a Premium (Sin anuncios)'}
+                </span>
+              </button>
             </section>
 
             {/* Offline Travel Pack Storage Management */}
@@ -1670,53 +1707,59 @@ function MainApp() {
         )}
       </main>
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb-zone navigation, compact height) */}
-      <nav
-        aria-label="Navegación principal"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[#17253D] bg-[#070D18]/92 backdrop-blur-md pb-safe"
-      >
-        <div className="grid grid-cols-3 h-16">
-          <button
-            type="button"
-            onClick={() => setTab('teams')}
-            className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
-              tab === 'teams' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
-            }`}
-          >
-            <Shield className="w-5 h-5" />
-            <span className="text-[11px] font-medium">Equipos</span>
-          </button>
+      {/* Unified Bottom Dock: Mobile Nav stacked cleanly above Fixed Ad Banner (respects iPhone safe-area) */}
+      <div className="fixed bottom-0 left-0 right-0 z-30">
+        <nav
+          aria-label="Navegación principal"
+          className={`md:hidden border-t border-[#17253D] bg-[#070D18]/95 backdrop-blur-md ${
+            showAdBanner ? '' : 'pb-safe'
+          }`}
+        >
+          <div className="grid grid-cols-3 h-16">
+            <button
+              type="button"
+              onClick={() => setTab('teams')}
+              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
+                tab === 'teams' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
+              }`}
+            >
+              <Shield className="w-5 h-5" />
+              <span className="text-[11px] font-medium">Equipos</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setTab('alerts')}
-            className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
-              tab === 'alerts' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
-            }`}
-          >
-            <div className="relative">
-              <Bell className="w-5 h-5" />
-              {alertsBadgeCount > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white flex items-center justify-center tabular-nums">
-                  {alertsBadgeCount}
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] font-medium">Alertas</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setTab('alerts')}
+              className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
+                tab === 'alerts' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
+              }`}
+            >
+              <div className="relative">
+                <Bell className="w-5 h-5" />
+                {alertsBadgeCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white flex items-center justify-center tabular-nums">
+                    {alertsBadgeCount}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] font-medium">Alertas</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setTab('account')}
-            className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
-              tab === 'account' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
-            }`}
-          >
-            <UserIcon className="w-5 h-5" />
-            <span className="text-[11px] font-medium">Cuenta</span>
-          </button>
-        </div>
-      </nav>
+            <button
+              type="button"
+              onClick={() => setTab('account')}
+              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition ${
+                tab === 'account' ? 'text-[#DCEBFF]' : 'text-[#7389A9]'
+              }`}
+            >
+              <UserIcon className="w-5 h-5" />
+              <span className="text-[11px] font-medium">Cuenta</span>
+            </button>
+          </div>
+        </nav>
+
+        {showAdBanner && <AdBannerSlot onOpenPremium={() => setShowPremiumModal(true)} />}
+      </div>
 
       {/* Modals */}
       {showCreateClub && (
@@ -1884,7 +1927,23 @@ function MainApp() {
         />
       )}
 
-      <OfflineBanner />
+      {showPremiumModal && (
+        <PremiumModal
+          premium={premium}
+          onActivate={(last4) => {
+            activatePremium(last4);
+            showToast('¡Premium activado! Anuncios desactivados en este dispositivo.');
+          }}
+          onDeactivate={() => {
+            deactivatePremium();
+            showToast('Se quitó la clave Premium de este dispositivo.');
+          }}
+          onClose={() => setShowPremiumModal(false)}
+        />
+      )}
+
+      <IOSInstallPromptBanner hasAdBanner={showAdBanner} />
+      <OfflineBanner hasAdBanner={showAdBanner} />
     </div>
   );
 }

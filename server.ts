@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express from 'express';
 import fs from 'fs';
@@ -126,6 +127,50 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  app.post('/api/premium/verify', (req, res) => {
+    const rawEnvKeys = process.env.PREMIUM_ACTIVATION_KEYS || '';
+    const validKeys = rawEnvKeys
+      .split(',')
+      .map((k) => k.trim().toUpperCase())
+      .filter((k) => k.length >= 6);
+
+    if (validKeys.length === 0) {
+      res.status(503).json({
+        valid: false,
+        error:
+          'Todavía no hay claves configuradas en el servidor. Agregá PREMIUM_ACTIVATION_KEYS en Settings > Secrets (separadas por coma).',
+      });
+      return;
+    }
+
+    const body = req.body as { key?: unknown };
+    const candidate = typeof body?.key === 'string' ? body.key.trim().toUpperCase() : '';
+    if (!candidate || candidate.length > 80) {
+      res.status(400).json({ valid: false, error: 'Ingresá una clave de activación válida.' });
+      return;
+    }
+
+    const candidateHash = crypto.createHash('sha256').update(candidate).digest();
+    const matched = validKeys.some((expected) => {
+      const expectedHash = crypto.createHash('sha256').update(expected).digest();
+      return crypto.timingSafeEqual(candidateHash, expectedHash);
+    });
+
+    if (!matched) {
+      res.status(403).json({
+        valid: false,
+        error: 'La clave ingresada no es válida. Revisá que esté escrita correctamente.',
+      });
+      return;
+    }
+
+    res.json({
+      valid: true,
+      plan: 'premium',
+      keyLast4: candidate.slice(-4),
+    });
   });
 
   app.post('/api/scan-medical', async (req, res) => {

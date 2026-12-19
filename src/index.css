@@ -36,6 +36,10 @@
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+.pb-ad-safe {
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+}
+
 .pt-safe {
   padding-top: max(0px, env(safe-area-inset-top));
 }
